@@ -1,7 +1,11 @@
 {
     "type": "sqlite",
     "database": "example.db",
-    "model": "mistralai/devstral-2512:free",
-    "api_key": "YOUR_OPENROUTER_API_KEY_HERE",
-    "base_url": "https://openrouter.ai/api/v1/chat/completions"
+    "model": "openrouter/free",
+    "api_key": "",
+    "base_url": "https://openrouter.ai/api/v1/chat/completions",
+    "hidden_columns": ["password", "password_hash", "sifre", "parola"],
+    "share_rows_with_llm": false,
+    "query_timeout_seconds": 5,
+    "max_rows": 200
 }

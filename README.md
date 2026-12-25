@@ -6,7 +6,7 @@ LLM tabanlı ajanlar kullanarak doğal dil ile veritabanı sorgulama sistemi. Ku
 
 ```mermaid
 flowchart LR
-    A[� Sorgu] --> B[📋 Planner] --> C[💻 Coder] --> D[⚡ Executor] --> E[✅ Verifier]
+    A[👤 Sorgu] --> B[📋 Planner] --> C[💻 Coder] --> D[⚡ Executor] --> E[✅ Verifier]
     E -->|Başarılı| F[📊 Sonuç]
     E -->|Tekrar| C
     D <--> G[(Database)]
@@ -45,15 +45,12 @@ cp config.example.json config.json
 # config.json içinde api_key alanını düzenleyin
 ```
 
-### 3. Veritabanını Yapılandır
-
-`config.json` içinde veritabanı ayarlarını yapın:
-```json
-{
-    "type": "sqlite",
-    "database": "example.db"
-}
+### 3. Örnek Veritabanını Oluştur
+```bash
+python create_example_db.py
 ```
+
+Kendi veritabanınızı kullanmak için `config.json` içinde `database` alanını değiştirin.
 
 ## 🚀 Çalıştırma
 
@@ -61,18 +58,32 @@ cp config.example.json config.json
 python main.py
 ```
 
+Örnek sorular:
+- "Hangi şehirde kaç müşteri var?"
+- "En çok satan ürün hangisi?"
+
 ## 🔒 Güvenlik
 
-- **Read-Only**: Sistem varsayılan olarak sadece SELECT sorgularını çalıştırır
-- **API Key**: Ortam değişkeninden okunur, repo'ya dahil değildir
+LLM'in yazdığı SQL'e güvenilmez, her sorgu şu katmanlardan geçer:
 
-> **Not:** Yazma işlemlerini (INSERT, UPDATE, DELETE) aktif etmek için `src/database.py` dosyasındaki `execute_query` fonksiyonunu düzenleyebilirsiniz. Bu durumda whitelist, kullanıcı onayı veya audit log gibi ek güvenlik önlemleri almanız önerilir.
+- **Salt okunur bağlantı**: Veritabanı `mode=ro` ile açılır, silme ve değiştirme mümkün değildir
+- **Gizli sütunlar**: `hidden_columns` listesindeki sütunlar şemada görünmez ve sorgulanamaz
+- **Sınırlar**: Uzun süren sorgular durdurulur, dönen satır sayısı sınırlıdır
+- **Veri gizliliği**: Satırlar LLM servisine gönderilmez (`share_rows_with_llm` ile açılabilir). Sorunuz, tablo ve sütun isimleri gönderilir
+- **API anahtarı**: Ortam değişkeninden okunur, repoya dahil değildir
 
-## 📋 Desteklenen Modeller
+> `hidden_columns` yalnızca isme göre çalışır. Kendi veritabanınızdaki hassas sütunları listeye ekleyin.
 
-Varsayılan: `mistralai/devstral-2512:free` (OpenRouter üzerinden)
+## 📋 Model
 
-OpenAI uyumlu herhangi bir API kullanılabilir (`base_url` değiştirerek).
+Varsayılan `openrouter/free`, uygun bir ücretsiz modeli kendisi seçer. Belirli bir model için `config.json` içindeki `model` alanını, OpenAI uyumlu başka bir servis için `base_url` alanını değiştirin.
+
+## 🧪 Testler
+
+```bash
+pip install pytest
+python -m pytest
+```
 
 ## 📄 Lisans
 
