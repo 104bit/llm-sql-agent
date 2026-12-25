@@ -1,7 +1,6 @@
 # src klasörünün altından çağırmamız gerekiyor
 from src.database import Database
-from src.agents import LLMExplorer, LLMPlanner, LLMCoder, LLMVerifier
-import time
+from src.agents import LLMExplorer, LLMPlanner, LLMCoder, LLMVerifier, LLMError
 
 def main():
     # 1. Başlatma
@@ -49,7 +48,7 @@ def main():
             print("🚀 EXECUTOR: Çalıştırılıyor...")
             result = db.execute_query(sql)
 
-            print("gözcü VERIFIER: Kontrol ediliyor...")
+            print("🔍 VERIFIER: Kontrol ediliyor...")
             is_valid, message = verifier.verify(user_input, result, sql)
 
             if is_valid:
@@ -60,6 +59,8 @@ def main():
                     print(f"Kolonlar: {result['columns']}")
                     for row in result['data']:
                         print(row)
+                    if result["truncated"]:
+                        print(f"... yalnızca ilk {len(result['data'])} satır gösterildi")
                 else:
                     print(result)
                 print("=" * 40)
@@ -73,4 +74,7 @@ def main():
     db.close()
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except LLMError as e:
+        print(f"\n❌ {e}")

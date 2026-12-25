@@ -1,5 +1,3 @@
 # Veritabanı Sorgu Sistemi Gereksinimleri
-# sqlite3 (built-in)
+# sqlite3 Python ile birlikte gelir
 requests
-psycopg2-binary  # PostgreSQL
-pymysql          # MySQL

@@ -45,15 +45,12 @@ cp config.example.json config.json
 # Edit the api_key field in config.json
 ```
 
-### 3. Configure Database
-
-Set database settings in `config.json`:
-```json
-{
-    "type": "sqlite",
-    "database": "example.db"
-}
+### 3. Create the Example Database
+```bash
+python create_example_db.py
 ```
+
+To use your own database, change the `database` field in `config.json`.
 
 ## 🚀 Usage
 
@@ -61,18 +58,32 @@ Set database settings in `config.json`:
 python main.py
 ```
 
+Example questions:
+- "How many customers are there in each city?"
+- "What is the best-selling product?"
+
 ## 🔒 Security
 
-- **Read-Only**: System only executes SELECT queries by default
-- **API Key**: Read from environment variable, not included in repo
+SQL written by the LLM is not trusted. Every query goes through these layers:
 
-> **Note:** To enable write operations (INSERT, UPDATE, DELETE), modify the `execute_query` function in `src/database.py`. In this case, implementing additional security measures like whitelisting, user confirmation, or audit logging is recommended.
+- **Read-only connection**: The database is opened with `mode=ro`, so nothing can be deleted or changed
+- **Hidden columns**: Columns in `hidden_columns` are left out of the schema and cannot be queried
+- **Limits**: Long-running queries are stopped and the number of returned rows is capped
+- **Data privacy**: Rows are not sent to the LLM service (`share_rows_with_llm` turns this on). Your question and the table and column names are sent
+- **API key**: Read from an environment variable, not included in the repo
 
-## 📋 Supported Models
+> `hidden_columns` matches by name only. Add the sensitive columns of your own database to the list.
 
-Default: `mistralai/devstral-2512:free` (via OpenRouter)
+## 📋 Model
 
-Any OpenAI-compatible API can be used (by changing `base_url`).
+The default, `openrouter/free`, picks an available free model by itself. Change `model` in `config.json` to use a specific one, or `base_url` to use another OpenAI-compatible service.
+
+## 🧪 Tests
+
+```bash
+pip install pytest
+python -m pytest
+```
 
 ## 📄 License
 

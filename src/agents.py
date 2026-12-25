@@ -1,21 +1,20 @@
-import requests
 import json
-import sys
-import os
 
-# Config dosyasını yükle
-try:
-    with open('config.json', 'r') as f:
-        CONFIG = json.load(f)
-except FileNotFoundError:
-    print("Hata: config.json dosyası bulunamadı.")
-    sys.exit(1)
+import requests
 
-# API anahtarını ortam değişkeninden al (güvenlik için)
-# Ortam değişkeni yoksa config.json'dan okur
-CONFIG['api_key'] = os.getenv('OPENROUTER_API_KEY', CONFIG.get('api_key', ''))
+from src.config import load_config
+
+CONFIG = load_config()
+
+
+class LLMError(Exception):
+    """LLM servisine ulaşılamadığında fırlatılır."""
+
 
 def call_llm(prompt: str) -> str:
+    if not CONFIG["api_key"]:
+        raise LLMError("API anahtarı yok. OPENROUTER_API_KEY ortam değişkenini ayarlayın.")
+
     headers = {
         "Authorization": f"Bearer {CONFIG['api_key']}",
         "Content-Type": "application/json",
@@ -33,19 +32,18 @@ def call_llm(prompt: str) -> str:
     }
 
     try:
-        response = requests.post(CONFIG["base_url"], headers=headers, json=data)
+        response = requests.post(CONFIG["base_url"], headers=headers, json=data, timeout=90)
         response.raise_for_status()
-        
-        # Yanıtı parse et (OpenAI formatı: choices -> message -> content)
-        json_response = response.json()
-        
-        if 'choices' in json_response and len(json_response['choices']) > 0:
-            return json_response['choices'][0]['message']['content']
-        else:
-            return f"Hata: API boş yanıt döndü. {json_response}"
+        # OpenAI formatı: choices -> message -> content
+        content = response.json()["choices"][0]["message"]["content"]
+    except requests.RequestException as e:
+        raise LLMError(f"API bağlantı hatası: {e}") from e
+    except (KeyError, IndexError, TypeError, ValueError) as e:
+        raise LLMError("API beklenmeyen bir yanıt döndü.") from e
 
-    except Exception as e:
-        return f"API Bağlantı Hatası: {str(e)}"
+    if not content:
+        raise LLMError("API boş yanıt döndü.")
+    return content
 
 class LLMExplorer:
     def __init__(self, db):
@@ -114,8 +112,12 @@ class LLMVerifier:
             return False, sql_result # Doğrudan hata mesajını döndür
 
         # 2. Mantıksal Kontrol (LLM)
-        # Veri çok büyükse sadece başını gösterelim (Token limiti yememek için)
-        data_preview = str(sql_result)[:1000]
+        if CONFIG["share_rows_with_llm"]:
+            # Veri çok büyükse sadece başını gösterelim (Token limiti yememek için)
+            data_preview = str(sql_result)[:1000]
+        else:
+            # Gizlilik: satırları dışarı gönderme, sadece sonucun şeklini anlat
+            data_preview = f"Sütunlar: {sql_result['columns']}, satır sayısı: {len(sql_result['data'])}"
         
         prompt = f"""Sen bir denetçisin. Aşağıdaki SQL sonucu kullanıcı isteğini karşılıyor mu?
 
